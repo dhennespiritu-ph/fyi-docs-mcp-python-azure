@@ -8,8 +8,8 @@ from http.cookies import SimpleCookie
 
 import azure.functions as func
 
-from fyi_mcp.server import create_mcp_server, get_fyi_client, close_fyi_client
-from fyi_mcp.config import config
+from src.fyi_mcp.server import create_mcp_server, get_fyi_client, close_fyi_client
+from src.fyi_mcp.config import config
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
