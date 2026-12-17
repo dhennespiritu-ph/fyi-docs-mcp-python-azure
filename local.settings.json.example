@@ -1,0 +1,28 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "PYTHON_ENABLE_WORKER_EXTENSIONS": "1",
+
+    # Required — FYI Custom App / integration credentials
+    "FYI_ACCESS_ID": "",
+    "FYI_ACCESS_SECRET": "",
+    "FYI_REGION": "uk",
+
+    # Required — shared secret protecting /mcp (Bearer or x-api-key)
+    "MCP_API_KEY": "",
+
+    # Optional
+    "FYI_APPLICATION_ID": "",
+    "FYI_API_USER": "",
+    "FYI_BASE_URL": "",
+
+    # Optional - for document index persistence (Azure Blob Storage)
+    # "FYI_INDEX_CONNECTION_STRING": "",
+    # "FYI_INDEX_CONTAINER": "fyi-index",
+
+    "PYTHON_THREADPOOL_THREAD_COUNT": "1",
+    "PYTHON_ISOLATE_WORKER_DEPENDENCIES": "1"
+  }
+}
