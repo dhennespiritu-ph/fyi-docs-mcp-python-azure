@@ -1,0 +1,21 @@
+# Railway deployment configuration
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+
+# Environment variables (set in Railway dashboard, not here)
+# FYI_ACCESS_ID
+# FYI_ACCESS_SECRET
+# FYI_REGION
+# FYI_APPLICATION_ID
+# FYI_API_USER
+# FYI_BASE_URL
+# MCP_API_KEY
+# MCP_ALLOWED_ORIGINS
+# AzureWebJobsStorage

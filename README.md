@@ -1,183 +1,142 @@
-# FYI Docs MCP Server (Python) for Azure Functions
+# FYI Docs MCP Server (Python)
 
-A Model Context Protocol (MCP) server for **FYI Docs** (Document Management System) built with Python and deployed on Azure Functions.
+MCP server for FYI Docs (Document Management System) — Streamable HTTP on Azure Functions with Python.
 
 ## Features
 
-- **10 MCP Tools** for searching and retrieving FYI data:
-  - `search_documents` - Search documents with filters
-  - `search_clients` - Search clients (entities)
-  - `list_jobs` - List jobs
-  - `list_tasks` - List tasks
-  - `list_cabinets` - List filing cabinets
-  - `check_fyi_connection` - Verify FYI API connectivity
-  - `fyi_raw_list` - Generic list against any FYI resource
-  - `find_client_documents` - Find all documents for a client/group with year filtering
-  - `get_document_content` - Extract text from PDF/text documents
-  - `get_document_file` - Download document files (base64 up to 10MB)
-  - `find_all_client_documents` - Search persistent document index
-  - `refresh_document_index` - Rebuild document index
+- **Streamable HTTP Transport** — Stateless MCP over HTTP
+- **Azure Functions Ready** — Deploy to Azure Functions with minimal configuration
+- **FYI API Integration** — Full support for FYI External API
+- **Document Search & Retrieval** — Search, list, and download documents
+- **Client Document Discovery** — Find all documents for a client
+- **Content Extraction** — Extract text from PDFs and text files
+- **Document Index** — Background catalogue for fast client document lookups
+- **API Key Authentication** — Secure access with API keys
 
-- **Security**: API key authentication (Bearer token or `x-api-key` header)
-- **Deployment**: Azure Functions (HTTP triggers) - no containers needed
-- **Runtime**: Python 3.10+
+## Tools
+
+| Tool | Description |
+|------|-------------|
+| `search_documents` | Search FYI document records with filters |
+| `search_clients` | Search FYI client/entity records |
+| `list_jobs` | List FYI jobs with filters |
+| `list_tasks` | List FYI tasks with verification |
+| `list_cabinets` | List FYI filing cabinets |
+| `check_fyi_connection` | Check FYI API connection |
+| `fyi_raw_list` | Diagnostic raw list for approved resources |
+| `find_client_documents` | Find documents linked to client jobs |
+| `find_all_client_documents` | Find all client documents using saved index |
+| `get_document_content` | Extract text from documents |
+| `get_document_file` | Download original document files |
+| `get_document_index_status` | Check document index status |
+| `refresh_document_index` | Refresh or rebuild document index |
 
 ## Quick Start
-
-### Prerequisites
-
-- Python 3.10+
-- Azure Functions Core Tools (`func`)
-- FYI API credentials (Access ID, Access Secret)
 
 ### Local Development
 
 ```bash
-# Clone and navigate
-cd fyi-docs-mcp-python
-
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-
 # Install dependencies
 pip install -r requirements.txt
 
-# Copy and configure local settings
-cp local.settings.json.example local.settings.json
-# Edit local.settings.json with your FYI credentials
+# Copy and configure environment
+cp .env.example .env
+# Edit .env with your FYI credentials
 
-# Start local Azure Functions host
+# Run locally with Azure Functions Core Tools
 func start
 ```
 
-The server will be available at:
-- `http://localhost:7071/api/` - Server info
-- `http://localhost:7071/api/health` - Health check
-- `http://localhost:7071/api/mcp` - MCP endpoint (requires API key)
-
-### Configuration
+### Environment Variables
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `FYI_ACCESS_ID` | Yes | FYI Custom App Access ID |
-| `FYI_ACCESS_SECRET` | Yes | FYI Custom App Access Secret |
+| `FYI_ACCESS_ID` | Yes | FYI API Access ID |
+| `FYI_ACCESS_SECRET` | Yes | FYI API Access Secret |
 | `FYI_REGION` | No | Region: `uk`, `au`, `anz` (default: `uk`) |
-| `MCP_API_KEY` | Yes | Shared secret for `/mcp` endpoint (min 16 chars) |
-| `FYI_APPLICATION_ID` | No | FYI Application ID |
-| `FYI_API_USER` | No | API user email (for acting as user) |
+| `FYI_APPLICATION_ID` | No | Optional application ID |
+| `FYI_API_USER` | No | Optional API user (email) |
 | `FYI_BASE_URL` | No | Override base URL |
-| `FYI_INDEX_PATH` | No | Path for document index (default: `./data/fyi-document-index.json`) |
+| `MCP_API_KEY` | Yes | Shared secret for MCP access (min 16 chars) |
+| `MCP_ALLOWED_ORIGINS` | No | Comma-separated allowed CORS origins |
+| `AzureWebJobsStorage` | Yes (Azure) | Azure Storage connection string |
 
 ### Azure Functions Deployment
 
-1. Create an Azure Function App (Python 3.11, Consumption or Premium plan)
-2. Configure Application Settings in Azure Portal with the variables above
-3. Deploy via GitHub Actions (configure `AZURE_CREDENTIALS` and `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` secrets)
+1. **Create Function App** in Azure Portal
+2. **Configure Application Settings** with environment variables above
+3. **Deploy** using VS Code Azure Functions extension or GitHub Actions
 
-Or deploy manually:
 ```bash
-func azure functionapp publish <FUNCTION_APP_NAME>
+# Using Azure CLI
+az functionapp deployment source config-zip \
+  --resource-group myResourceGroup \
+  --name myFunctionApp \
+  --src function.zip
 ```
 
-## MCP Client Configuration
+### Docker Deployment
 
-Configure your MCP client to connect to the deployed endpoint:
+```bash
+# Build
+docker build -t fyi-docs-mcp .
 
-```json
-{
-  "mcpServers": {
-    "fyi-docs": {
-      "url": "https://<your-function-app>.azurewebsites.net/api/mcp",
-      "headers": {
-        "Authorization": "Bearer <MCP_API_KEY>"
-      }
-    }
-  }
-}
+# Run locally
+docker run -p 80:80 --env-file .env fyi-docs-mcp
 ```
 
-## Available Tools
+### Railway Deployment
 
-### search_documents
-Search and list documents with filters:
-```json
-{
-  "query": "annual report",
-  "entity_id": "12345",
-  "cabinet_id": "67890",
-  "job_id": "11111",
-  "status": "Approved",
-  "page": 1,
-  "per_page": 25
-}
+Connected to GitHub — pushes to main branch auto-deploy.
+
+```toml
+# railway.toml configured for Docker deployment
 ```
 
-### search_clients
-Search clients (entities):
-```json
-{
-  "query": "Smith",
-  "email": "john@example.com",
-  "status": "Active",
-  "page": 1,
-  "per_page": 25
-}
-```
+## FYI API Notes
 
-### find_client_documents
-Find all documents for a client or client group:
-```json
-{
-  "entity_id": "12345",
-  "group_id": "67890",
-  "year": "2026",
-  "this_client_only": false
-}
-```
+- **Base URLs:**
+  - UK: `https://api-eu-west-2.fyi.app/external`
+  - AU/ANZ: `https://api-ap-southeast-2.fyi.app/external`
+- **Authentication:** `x-fyi-access-id` + `x-fyi-access-secret` headers
+- **List Pattern:** `POST {base}/{resource}` with `{metadata: {action: {value: "list"}, data: {...}}}`
 
-### get_document_content
-Extract text from a document:
-```json
-{
-  "document_id": "uuid-here",
-  "from_page": 1,
-  "to_page": 5,
-  "max_chars": 40000,
-  "include_text": true
-}
-```
-
-### get_document_file
-Download a document file:
-```json
-{
-  "document_id": "uuid-here",
-  "include_base64": false
-}
-```
-
-## Document Index
-
-The `find_all_client_documents` and `refresh_document_index` tools use a local JSON file for persistence. For production Azure Functions deployment, replace with Azure Blob Storage (see `azure-storage-blob` in optional dependencies).
-
-## Architecture
+## Project Structure
 
 ```
-functions/
-├── http_trigger/     # /api/mcp - MCP Streamable HTTP endpoint
-├── health/           # /api/health - Public health check
-└── root/             # /api/ - Server info
-
-fyi_docs_mcp/
-├── config.py         # Pydantic settings management
-├── client.py         # Async FYI API client (httpx)
-├── types.py          # Pydantic models
-├── server.py         # FastMCP server creation
-├── tools/            # MCP tool implementations
-└── utils/response.py # Response formatting utilities
+fyi_mcp/
+├── config.py          # Configuration management
+├── client.py          # FYI HTTP client
+├── types.py           # Type definitions
+├── response.py        # Response utilities
+├── server.py          # MCP server setup
+├── tools/
+│   ├── documents.py       # Document search
+│   ├── clients.py         # Client search
+│   ├── jobs.py            # Job listing
+│   ├── tasks.py           # Task listing
+│   ├── cabinets.py        # Cabinet listing
+│   ├── connection.py      # Connection check & raw list
+│   ├── client_documents.py # Client document finder
+│   ├── document_content.py # Text extraction
+│   ├── document_file.py    # File download
+│   └── document_index.py   # Background document index
+function_app.py      # Azure Functions entry point
+host.json            # Functions configuration
+requirements.txt     # Python dependencies
+Dockerfile           # Container configuration
+railway.toml         # Railway deployment
+.env.example         # Environment template
 ```
+
+## Security
+
+- All credentials stored in environment variables only
+- API key authentication on `/api/mcp` endpoint
+- CORS configurable via `MCP_ALLOWED_ORIGINS`
+- No secrets in code or logs
+- Read-only operations (v1)
 
 ## License
 
-Internal use - Somerset Accountancy Services.
+Internal use — Somerset Accountancy Services

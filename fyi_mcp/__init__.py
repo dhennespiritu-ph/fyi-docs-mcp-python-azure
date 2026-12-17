@@ -1,0 +1,1 @@
+"""FYI Docs MCP Server - Python package."""
