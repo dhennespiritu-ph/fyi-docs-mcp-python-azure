@@ -1,56 +1,53 @@
-"""Document search tool for FYI Docs."""
+"""Task listing tool for FYI Docs."""
 
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import (
+from client import FyiClient
+from utils.response import (
     format_list_summary,
     summarise_record,
     tool_error,
     tool_success,
 )
 
-# Keys to include in document summaries
-DOC_KEYS = [
+# Keys to include in task summaries
+TASK_KEYS = [
     "id",
     "name",
     "title",
     "status",
-    "cabinet_id",
     "entity_id",
     "client_id",
     "job_id",
+    "assignee",
+    "assigned_to",
+    "due_date",
     "created_on",
     "last_modified_on",
-    "keywords",
-    "type",
-    "source",
+    "priority",
 ]
 
 
-class SearchDocumentsInput(BaseModel):
-    """Input schema for search_documents tool."""
-    query: str | None = Field(default=None, description="Wildcard name/title search for documents")
+class ListTasksInput(BaseModel):
+    """Input schema for list_tasks tool."""
+    query: str | None = Field(default=None, description="Wildcard name search for tasks")
     entity_id: str | int | None = Field(default=None, description="Filter by client/entity id")
-    cabinet_id: str | int | None = Field(default=None, description="Filter by cabinet id")
     job_id: str | int | None = Field(default=None, description="Filter by job id")
-    status: str | None = Field(default=None, description="Document status filter")
+    status: str | None = Field(default=None, description="Task status filter")
     page: int | None = Field(default=None, ge=1, description="Page number (1-indexed)")
     per_page: int | None = Field(default=None, ge=1, le=100, description="Results per page (max 100 for tools)")
 
 
-async def search_documents(client: FyiClient, args: SearchDocumentsInput) -> Any:
-    """Search and list documents in FYI Docs."""
+async def list_tasks(client: FyiClient, args: ListTasksInput) -> Any:
+    """List tasks in FYI with optional name, entity, job, and status filters."""
     try:
         filters: dict[str, Any] = {}
         if args.query:
             filters["name"] = args.query
         if args.entity_id is not None:
             filters["entity_id"] = args.entity_id
-        if args.cabinet_id is not None:
-            filters["cabinet_id"] = args.cabinet_id
         if args.job_id is not None:
             filters["job_id"] = args.job_id
         if args.status:
@@ -59,20 +56,20 @@ async def search_documents(client: FyiClient, args: SearchDocumentsInput) -> Any
         page = args.page or 1
         per_page = args.per_page or 25
 
-        result = await client.list("document", {
+        result = await client.list("task", {
             "page": page,
             "per_page": per_page,
             "filters": filters,
         })
 
         items = [
-            summarise_record(r, DOC_KEYS)
+            summarise_record(r, TASK_KEYS)
             for r in result.results
         ]
 
         return tool_success(
             format_list_summary(
-                resource="document",
+                resource="task",
                 page=result.page,
                 per_page=result.per_page,
                 total=result.total,
@@ -84,17 +81,14 @@ async def search_documents(client: FyiClient, args: SearchDocumentsInput) -> Any
 
 
 # Tool definition for MCP registration
-SEARCH_DOCUMENTS_TOOL = {
-    "name": "search_documents",
-    "title": "Search FYI documents",
-    "description": (
-        "Search and list documents in FYI Docs. Supports name query and filters by entity (client), "
-        "cabinet, job, and status. Read-only."
-    ),
-    "inputSchema": SearchDocumentsInput.model_json_schema(),
+LIST_TASKS_TOOL = {
+    "name": "list_tasks",
+    "title": "List FYI tasks",
+    "description": "List tasks in FYI with optional name, entity, job, and status filters. Read-only.",
+    "inputSchema": ListTasksInput.model_json_schema(),
     "annotations": {
         "readOnlyHint": True,
         "openWorldHint": False,
     },
-    "handler": search_documents,
+    "handler": list_tasks,
 }

@@ -5,8 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import tool_error, tool_success
+from client import FyiClient
+from utils.response import tool_error, tool_success
 
 # FYI category that holds the year
 YEAR_CATEGORY_ID = 201539

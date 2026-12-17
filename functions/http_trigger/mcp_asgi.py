@@ -11,9 +11,9 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 
-from fyi_docs_mcp.client import FyiClient
-from fyi_docs_mcp.config import load_config
-from fyi_docs_mcp.server import create_mcp_server_with_client
+from client import FyiClient
+from config import load_config
+from server import create_mcp_server_with_client
 
 # Load config
 _config = load_config()

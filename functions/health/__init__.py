@@ -5,7 +5,7 @@ import os
 
 import azure.functions as func
 
-from fyi_docs_mcp.config import load_config
+from config import load_config
 
 
 def main(req: func.HttpRequest) -> func.HttpResponse:

@@ -3,21 +3,21 @@
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from .client import FyiClient
-from .config import get_config
-from .tools.cabinets import list_cabinets
-from .tools.client_documents import find_client_documents
-from .tools.clients import search_clients
-from .tools.connection import check_fyi_connection, fyi_raw_list
-from .tools.document_content import get_document_content
-from .tools.document_file import get_document_file
-from .tools.document_index import (
+from client import FyiClient
+from config import get_config
+from tools.cabinets import list_cabinets
+from tools.client_documents import find_client_documents
+from tools.clients import search_clients
+from tools.connection import check_fyi_connection, fyi_raw_list
+from tools.document_content import get_document_content
+from tools.document_file import get_document_file
+from tools.document_index import (
     find_all_client_documents,
     refresh_document_index,
 )
-from .tools.documents import search_documents
-from .tools.jobs import list_jobs
-from .tools.tasks import list_tasks
+from tools.documents import search_documents
+from tools.jobs import list_jobs
+from tools.tasks import list_tasks
 
 SERVER_NAME = "fyi-docs-mcp"
 SERVER_VERSION = "1.3.0"

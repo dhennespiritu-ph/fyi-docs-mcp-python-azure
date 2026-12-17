@@ -1,72 +1,78 @@
-"""Job listing tool for FYI Docs."""
+"""Document search tool for FYI Docs."""
 
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import (
+from client import FyiClient
+from utils.response import (
     format_list_summary,
     summarise_record,
     tool_error,
     tool_success,
 )
 
-# Keys to include in job summaries
-JOB_KEYS = [
+# Keys to include in document summaries
+DOC_KEYS = [
     "id",
     "name",
     "title",
     "status",
-    "state",
+    "cabinet_id",
     "entity_id",
     "client_id",
-    "job_type",
-    "job_type_id",
+    "job_id",
     "created_on",
     "last_modified_on",
-    "due_date",
-    "start_date",
+    "keywords",
+    "type",
+    "source",
 ]
 
 
-class ListJobsInput(BaseModel):
-    """Input schema for list_jobs tool."""
-    query: str | None = Field(default=None, description="Wildcard name search for jobs")
+class SearchDocumentsInput(BaseModel):
+    """Input schema for search_documents tool."""
+    query: str | None = Field(default=None, description="Wildcard name/title search for documents")
     entity_id: str | int | None = Field(default=None, description="Filter by client/entity id")
-    status: str | None = Field(default=None, description="Job status filter")
+    cabinet_id: str | int | None = Field(default=None, description="Filter by cabinet id")
+    job_id: str | int | None = Field(default=None, description="Filter by job id")
+    status: str | None = Field(default=None, description="Document status filter")
     page: int | None = Field(default=None, ge=1, description="Page number (1-indexed)")
     per_page: int | None = Field(default=None, ge=1, le=100, description="Results per page (max 100 for tools)")
 
 
-async def list_jobs(client: FyiClient, args: ListJobsInput) -> Any:
-    """List jobs in FYI with optional name, entity, and status filters."""
+async def search_documents(client: FyiClient, args: SearchDocumentsInput) -> Any:
+    """Search and list documents in FYI Docs."""
     try:
         filters: dict[str, Any] = {}
         if args.query:
             filters["name"] = args.query
         if args.entity_id is not None:
             filters["entity_id"] = args.entity_id
+        if args.cabinet_id is not None:
+            filters["cabinet_id"] = args.cabinet_id
+        if args.job_id is not None:
+            filters["job_id"] = args.job_id
         if args.status:
             filters["status"] = args.status
 
         page = args.page or 1
         per_page = args.per_page or 25
 
-        result = await client.list("job", {
+        result = await client.list("document", {
             "page": page,
             "per_page": per_page,
             "filters": filters,
         })
 
         items = [
-            summarise_record(r, JOB_KEYS)
+            summarise_record(r, DOC_KEYS)
             for r in result.results
         ]
 
         return tool_success(
             format_list_summary(
-                resource="job",
+                resource="document",
                 page=result.page,
                 per_page=result.per_page,
                 total=result.total,
@@ -78,14 +84,17 @@ async def list_jobs(client: FyiClient, args: ListJobsInput) -> Any:
 
 
 # Tool definition for MCP registration
-LIST_JOBS_TOOL = {
-    "name": "list_jobs",
-    "title": "List FYI jobs",
-    "description": "List jobs in FYI with optional name, entity, and status filters. Read-only.",
-    "inputSchema": ListJobsInput.model_json_schema(),
+SEARCH_DOCUMENTS_TOOL = {
+    "name": "search_documents",
+    "title": "Search FYI documents",
+    "description": (
+        "Search and list documents in FYI Docs. Supports name query and filters by entity (client), "
+        "cabinet, job, and status. Read-only."
+    ),
+    "inputSchema": SearchDocumentsInput.model_json_schema(),
     "annotations": {
         "readOnlyHint": True,
         "openWorldHint": False,
     },
-    "handler": list_jobs,
+    "handler": search_documents,
 }

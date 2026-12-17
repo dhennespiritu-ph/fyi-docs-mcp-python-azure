@@ -4,8 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import (
+from client import FyiClient
+from utils.response import (
     format_list_summary,
     summarise_record,
     tool_error,

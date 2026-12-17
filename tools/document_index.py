@@ -9,8 +9,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import tool_error
+from client import FyiClient
+from utils.response import tool_error
 
 # FYI categories
 YEAR_CATEGORY_ID = 201539

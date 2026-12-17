@@ -4,8 +4,8 @@ from typing import Any
 
 import httpx
 
-from .config import AppConfig, get_config
-from .types import FyiApiError, FyiListResponse, FyiResource, ListOptions
+from config import AppConfig, get_config
+from fyi_types import FyiApiError, FyiListResponse, FyiResource, ListOptions
 
 
 class FyiClient:

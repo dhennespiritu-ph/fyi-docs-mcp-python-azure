@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from ..types import FyiApiError
+from fyi_types import FyiApiError
 
 # Keys that must never appear in summarised tool output
 SENSITIVE_KEY_PATTERN = re.compile(

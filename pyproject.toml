@@ -28,7 +28,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["fyi_docs_mcp*", "functions*"]
+include = ["functions*", "tools*", "utils*"]
 
 [tool.ruff]
 line-length = 100

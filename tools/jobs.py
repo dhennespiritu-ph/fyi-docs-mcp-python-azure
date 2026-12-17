@@ -1,75 +1,72 @@
-"""Task listing tool for FYI Docs."""
+"""Job listing tool for FYI Docs."""
 
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ..client import FyiClient
-from ..utils.response import (
+from client import FyiClient
+from utils.response import (
     format_list_summary,
     summarise_record,
     tool_error,
     tool_success,
 )
 
-# Keys to include in task summaries
-TASK_KEYS = [
+# Keys to include in job summaries
+JOB_KEYS = [
     "id",
     "name",
     "title",
     "status",
+    "state",
     "entity_id",
     "client_id",
-    "job_id",
-    "assignee",
-    "assigned_to",
-    "due_date",
+    "job_type",
+    "job_type_id",
     "created_on",
     "last_modified_on",
-    "priority",
+    "due_date",
+    "start_date",
 ]
 
 
-class ListTasksInput(BaseModel):
-    """Input schema for list_tasks tool."""
-    query: str | None = Field(default=None, description="Wildcard name search for tasks")
+class ListJobsInput(BaseModel):
+    """Input schema for list_jobs tool."""
+    query: str | None = Field(default=None, description="Wildcard name search for jobs")
     entity_id: str | int | None = Field(default=None, description="Filter by client/entity id")
-    job_id: str | int | None = Field(default=None, description="Filter by job id")
-    status: str | None = Field(default=None, description="Task status filter")
+    status: str | None = Field(default=None, description="Job status filter")
     page: int | None = Field(default=None, ge=1, description="Page number (1-indexed)")
     per_page: int | None = Field(default=None, ge=1, le=100, description="Results per page (max 100 for tools)")
 
 
-async def list_tasks(client: FyiClient, args: ListTasksInput) -> Any:
-    """List tasks in FYI with optional name, entity, job, and status filters."""
+async def list_jobs(client: FyiClient, args: ListJobsInput) -> Any:
+    """List jobs in FYI with optional name, entity, and status filters."""
     try:
         filters: dict[str, Any] = {}
         if args.query:
             filters["name"] = args.query
         if args.entity_id is not None:
             filters["entity_id"] = args.entity_id
-        if args.job_id is not None:
-            filters["job_id"] = args.job_id
         if args.status:
             filters["status"] = args.status
 
         page = args.page or 1
         per_page = args.per_page or 25
 
-        result = await client.list("task", {
+        result = await client.list("job", {
             "page": page,
             "per_page": per_page,
             "filters": filters,
         })
 
         items = [
-            summarise_record(r, TASK_KEYS)
+            summarise_record(r, JOB_KEYS)
             for r in result.results
         ]
 
         return tool_success(
             format_list_summary(
-                resource="task",
+                resource="job",
                 page=result.page,
                 per_page=result.per_page,
                 total=result.total,
@@ -81,14 +78,14 @@ async def list_tasks(client: FyiClient, args: ListTasksInput) -> Any:
 
 
 # Tool definition for MCP registration
-LIST_TASKS_TOOL = {
-    "name": "list_tasks",
-    "title": "List FYI tasks",
-    "description": "List tasks in FYI with optional name, entity, job, and status filters. Read-only.",
-    "inputSchema": ListTasksInput.model_json_schema(),
+LIST_JOBS_TOOL = {
+    "name": "list_jobs",
+    "title": "List FYI jobs",
+    "description": "List jobs in FYI with optional name, entity, and status filters. Read-only.",
+    "inputSchema": ListJobsInput.model_json_schema(),
     "annotations": {
         "readOnlyHint": True,
         "openWorldHint": False,
     },
-    "handler": list_tasks,
+    "handler": list_jobs,
 }
