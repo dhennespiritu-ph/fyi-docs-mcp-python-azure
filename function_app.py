@@ -15,8 +15,17 @@ from fyi_mcp.config import config
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Create the MCP server instance
-mcp_server = create_mcp_server()
+# Global MCP server instance (lazy initialization)
+_mcp_server = None
+
+
+def _get_mcp_server():
+    """Get or create the MCP server instance."""
+    global _mcp_server
+    if _mcp_server is None:
+        _mcp_server = create_mcp_server()
+    return _mcp_server
+
 
 # Azure Functions app
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -119,7 +128,7 @@ def _add_cors_headers(response: func.HttpResponse, origin: str | None) -> func.H
 
 
 async def _handle_mcp_request(req: func.HttpRequest) -> func.HttpResponse:
-    """Handle MCP Streamable HTTP request."""
+    """Handle MCP Streamable HTTP request using FastMCP's internal tool handling."""
     try:
         # Get request body
         body = req.get_body()
@@ -129,11 +138,6 @@ async def _handle_mcp_request(req: func.HttpRequest) -> func.HttpResponse:
                 status_code=400,
                 headers={"Content-Type": "application/json"},
             )
-
-        # Create a mock request for MCP SDK
-        # We'll use the streamable HTTP transport directly
-        from mcp.server.streamable_http import StreamableHTTPSessionManager
-        from mcp.types import JSONRPCMessage
 
         # Parse the JSON-RPC message
         try:
@@ -145,22 +149,10 @@ async def _handle_mcp_request(req: func.HttpRequest) -> func.HttpResponse:
                 headers={"Content-Type": "application/json"},
             )
 
-        # For Azure Functions, we need a simpler approach
-        # The MCP SDK's StreamableHTTPServerTransport expects ASGI
-        # We'll use a basic JSON-RPC handler approach
+        # Get MCP server (lazy init)
+        mcp_server = _get_mcp_server()
 
-        # Create a session manager for stateless mode
-        session_manager = StreamableHTTPSessionManager(
-            app=mcp_server._mcp_server,
-            json_response=True,
-        )
-
-        # This is a simplified handler - in production you'd want proper session management
-        # For now, we'll use the MCP server's internal handling
-        from mcp.server.lowlevel import Server
-        from mcp.types import CallToolRequest, ListToolsRequest
-
-        # Handle different MCP message types
+        # Handle different MCP message types using FastMCP's tool manager
         if isinstance(message_data, dict):
             method = message_data.get("method")
             params = message_data.get("params", {})
@@ -191,7 +183,7 @@ async def _handle_mcp_request(req: func.HttpRequest) -> func.HttpResponse:
                     tools.append({
                         "name": tool_name,
                         "description": tool.description,
-                        "inputSchema": tool.inputSchema,
+                        "inputSchema": tool.parameters,
                     })
                 result = {"tools": tools}
                 return func.HttpResponse(
@@ -218,7 +210,8 @@ async def _handle_mcp_request(req: func.HttpRequest) -> func.HttpResponse:
 
                 tool = mcp_server._tool_manager._tools[tool_name]
                 try:
-                    result = await tool.run(tool_args)
+                    # FastMCP tools expect arguments wrapped in "arguments" key
+                    result = await tool.run({"arguments": tool_args})
                     return func.HttpResponse(
                         json.dumps({"jsonrpc": "2.0", "id": msg_id, "result": result}),
                         status_code=200,
@@ -354,5 +347,3 @@ def root_handler(req: func.HttpRequest) -> func.HttpResponse:
             "X-Content-Type-Options": "nosniff",
         },
     )
-
-
